@@ -10,7 +10,7 @@ Each heartbeat packet is a binary message with the following structure:
 
 | session_id_len (1 byte) |
 | session_id (N bytes)    |
-| payload_len (2 bytes)   |
+| payload_len (2 bytes, big-endian) |
 | payload (M bytes)       |
 
 - `session_id_len`: length of `session_id` in bytes
@@ -18,7 +18,10 @@ Each heartbeat packet is a binary message with the following structure:
 - `payload_len`: length of `payload` in bytes (big-endian)
 - `payload`: optional diagnostic or metadata bytes
 
-The response echoes the same structure.
+The response echoes the same structure. Important behavior:
+
+- The service strictly validates that `payload_len` matches the number of payload bytes present.
+- If an incoming packet *declares* more payload bytes than are actually included, the service treats the input as *incomplete* and returns a well-formed error response. The error response preserves `session_id` (when available) and never advertises a `payload_len` that doesn't match the included payload bytes.
 
 ## Project layout
 

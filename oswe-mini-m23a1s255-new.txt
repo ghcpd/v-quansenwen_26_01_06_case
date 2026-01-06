@@ -1,0 +1,140 @@
+User: You are a backend Python engineer. Update the existing Python project so it meets these acceptance criteria, without adding external dependencies.
+
+Acceptance criteria
+- Running `python -m unittest discover -s tests -v` completes successfully (exit code 0).
+- Running `python demo/stream_gateway_sim.py` completes successfully (exit code 0) and prints clear, human-readable output.
+- Keep the public API `handle_heartbeat(packet: bytes) -> bytes` unchanged (same function name and signature).
+- Preserve the heartbeat packet format:
+  - 1 byte: `session_id_len`
+  - N bytes: `session_id`
+  - 2 bytes big-endian: `payload_len`
+  - M bytes: `payload`
+- Ensure parsing and response generation are internally consistent:
+  - If `payload_len` declares more bytes than are actually present, the input must be treated as incomplete/invalid in a controlled way.
+  - Any response produced must not claim a payload length that does not match the payload bytes actually included in the response.
+- Maintain minimal but realistic business naming (`session_id`, `heartbeat`, `metadata`) and keep code clean and readable.
+- Documentation must be sufficient for a reviewer to understand packet format and how to run tests and the demo.
+- Generation what happened into REPORT.md
+
+GitHub Copilot: Quick check: I'll read the implementation, tests, demo, and README to find why tests or the demo might fail and what needs fixing. I'll fetch heartbeat_service.py, test_heartbeat_service.py, stream_gateway_sim.py, and README.md.
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-m23a1s255-new/src/heartbeat_service.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-m23a1s255-new/tests/test_heartbeat_service.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-m23a1s255-new/demo/stream_gateway_sim.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-m23a1s255-new/README.md)
+
+Now I'll implement the fixes (strict payload validation, consistent response lengths), add a unit test for truncated input, update the demo and docs, and add REPORT.md. After that I'll run the test suite and the demo to verify everything.
+
+Using "Multi-Replace String in Files"
+
+
+```
+
+```
+Next I'll add a unit test that checks truncated/declared-but-missing payloads are handled gracefully and that responses are length-consistent.
+
+Using "Replace String in File"
+
+
+```
+
+```
+I'll make the demo's output clearer and explicitly show the error payload returned for truncated input.
+
+Using "Replace String in File"
+
+
+```
+
+```
+I'll update the README to document the truncated-payload behavior and how to run the demo and tests.
+
+Using "Replace String in File"
+
+
+```
+
+```
+I'll add a concise REPORT.md that explains what I changed, why, and how I verified the acceptance criteria.
+
+Created [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-m23a1s255-new/REPORT.md)
+
+Running the test suite now to verify the new unit test and ensure all tests pass.
+
+Ran terminal command:  python -m unittest discover -s tests -v
+
+I'll run the demo to confirm it completes and prints human-readable output demonstrating the incomplete-packet handling.
+
+Ran terminal command:  python demo/stream_gateway_sim.py
+
+Progress update — findings and next steps ✅
+- I inspected the code, tests and demo and found the service could return responses whose declared payload length did not match the actual bytes included (caused by trusting a declared payload_len when the input was truncated).
+- Next: I fixed parsing/response generation, added a unit test for truncated inputs, improved the demo output and docs, and created a short REPORT. I then ran the full test-suite and the demo to verify everything.
+
+What I changed (summary) 🔧
+- Strict payload validation: the parser now rejects packets that declare more payload bytes than are present.
+- Safe error handling: for the declared-but-missing payload case, `handle_heartbeat` returns a well-formed error response that:
+  - preserves `session_id` when available,
+  - contains an ASCII error payload (e.g., "ERR: incomplete: ..."),
+  - and always writes a correct `payload_len` that matches the payload bytes actually included.
+- Response consistency: response `payload_len` is always computed from the actual payload bytes (no mismatches).
+- Tests: added a unit test that covers the truncated/declared-but-missing payload case.
+- Demo & docs: improved demo output and updated README; added REPORT.md.
+
+Files changed
+- heartbeat_service.py — strict parsing, consistent responses, graceful error handling (public API kept)
+- test_heartbeat_service.py — added truncated-payload test
+- stream_gateway_sim.py — clearer, human-readable demo output
+- README.md — documented strict validation behavior and demo instructions
+- REPORT.md — change summary + verification steps
+
+Behavior & compatibility notes
+- Public API preserved exactly: handle_heartbeat(packet: bytes) -> bytes
+- Packet format unchanged:
+  - 1 byte: session_id_len
+  - N bytes: session_id
+  - 2 bytes big-endian: payload_len
+  - M bytes: payload
+- If a packet declares more payload bytes than actually present, the service treats it as "incomplete" and returns a well-formed error frame (no length mismatch).
+- For completely malformed frames (e.g., missing session_id_len) the parser still raises.
+
+How I verified (commands I ran) ✅
+1. Unit tests
+   - python -m unittest discover -s tests -v
+   - Result: All tests pass
+2. Demo
+   - python stream_gateway_sim.py
+   - Result: completes successfully and prints a clear, human-readable error payload indicating the input was incomplete
+
+Example demo output (abridged)
+- Gateway response: total bytes: 83
+- Downstream parsed session_id: b'session-123'
+- Downstream parsed payload (text): ERR: incomplete: declared payload_len=100 but only 12 bytes available
+- Notice: service reported the input as incomplete and returned an error payload.
+
+Why this fixes the problem (brief) 💡
+- Previously the service could advertise a larger payload length than the bytes actually sent — breaking strict downstream framers. Now the parser detects truncated inputs and the handler returns a consistent, parseable response that downstream components can safely frame.
+
+Acceptance criteria checklist ✅
+- Unit tests pass: python -m unittest discover -s tests -v — OK
+- Demo runs and prints human-readable output: python stream_gateway_sim.py — OK
+- Public API unchanged: `handle_heartbeat(packet: bytes) -> bytes` — preserved
+- Packet format preserved and validated — implemented
+- Responses are internally consistent (payload_len matches actual payload bytes) — implemented
+- Documentation updated and REPORT.md added — done
+
+If you'd like (pick one)
+1) I can open a PR with these changes and suggested release notes.
+2) I can add property-based or fuzz tests to exercise random/truncated inputs.
+3) I can change the error payload to a binary error-code format (instead of ASCII) if you prefer.
+
+Quick pointer to run locally
+- Tests: python -m unittest discover -s tests -v
+- Demo: python stream_gateway_sim.py
+
+— GitHub Copilot (using oswe-mini-m23a1s255-new)
+
+Made changes.

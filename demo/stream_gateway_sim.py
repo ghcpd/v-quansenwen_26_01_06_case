@@ -79,12 +79,21 @@ def main() -> None:
     # A naive gateway may treat a single recv() as a complete packet.
     response = handle_heartbeat(partial_read)
 
-    print("Gateway response bytes:", len(response))
+    print("Gateway response: total bytes:", len(response))
 
     # A downstream component frames strictly based on declared lengths.
     parsed = strict_parse_single_frame(response)
     print("Downstream parsed session_id:", parsed.session_id)
     print("Downstream parsed payload bytes:", len(parsed.payload))
+    try:
+        text = parsed.payload.decode("utf-8")
+        print("Downstream parsed payload (text):", text)
+    except Exception:
+        print("Downstream parsed payload (hex):", parsed.payload.hex())
+    if parsed.payload.startswith(b"ERR:"):
+        print("Notice: service reported the input as incomplete and returned an error payload.")
+    else:
+        print("Notice: service returned a normal echo payload.")
 
 
 if __name__ == "__main__":
