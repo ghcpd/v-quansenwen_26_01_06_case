@@ -48,6 +48,29 @@ class TestHeartbeatService(unittest.TestCase):
             self.assertEqual(parsed.session_id, session_id)
             self.assertEqual(parsed.payload, payload)
 
+    def test_parse_heartbeat_raises_on_incomplete_payload(self):
+        # Declared payload length is larger than provided bytes -> incomplete
+        session_id = b"s"
+        payload = b"1234"
+        declared = len(payload) + 10
+        # build packet with override
+        packet = bytes([len(session_id)]) + session_id + bytes([(declared >> 8) & 0xFF, declared & 0xFF]) + payload
+        with self.assertRaises(ValueError) as cm:
+            parse_heartbeat(packet)
+        self.assertIn("incomplete: declared payload_len", str(cm.exception))
+
+    def test_response_uses_actual_payload_length(self):
+        # If an internal message claims a larger declared length than the actual
+        # payload bytes included, the response must report the actual payload
+        # length (so headers match included bytes).
+        from heartbeat_service import HeartbeatMessage, build_heartbeat_response
+
+        msg = HeartbeatMessage(session_id=b"s", payload=b"abc", declared_payload_len=100)
+        resp = build_heartbeat_response(msg)
+        parsed = parse_heartbeat(resp)
+        self.assertEqual(parsed.declared_payload_len, len(msg.payload))
+        self.assertEqual(parsed.payload, msg.payload)
+
 
 if __name__ == "__main__":
     unittest.main()

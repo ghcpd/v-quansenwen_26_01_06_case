@@ -1,0 +1,85 @@
+Role & Objective
+- You are a backend Python engineer working in the current workspace.
+- Objective: Update the existing Python project so it correctly parses and responds to heartbeat packets, produces internally consistent responses, passes all unit tests, runs the demo successfully with clear human-readable output, and documents the bug and fix in REPROT.md.
+
+Inputs & Context
+- Workspace is an existing Python project with (at minimum) these files/directories:
+  - src/heartbeat_service.py
+  - demo/stream_gateway_sim.py
+  - tests/ (unit tests)
+  - README.md
+- Heartbeat packet format (must be preserved exactly):
+  - 1 byte: session_id_len
+  - N bytes: session_id
+  - 2 bytes (big-endian): payload_len
+  - M bytes: payload
+- Public API must remain unchanged:
+  - handle_heartbeat(packet: bytes) -> bytes
+
+Step-by-Step Instructions
+1) Inspect current implementation
+- Read src/heartbeat_service.py to understand how parsing and response generation currently work.
+- Read demo/stream_gateway_sim.py to understand how the demo frames/parses responses and what it expects.
+- Read existing unit tests in tests/ to understand the expected behavior.
+
+2) Fix heartbeat parsing so incomplete packets are handled in a controlled way
+- Implement strict parsing consistent with the packet format.
+- If payload_len declares more bytes than are actually present in the packet, treat the packet as incomplete/invalid in a controlled way (e.g., raise ValueError with a clear message).
+- Ensure parsing does not silently accept truncated payloads while still retaining a larger declared payload_len.
+
+3) Fix response generation to be internally consistent
+- Any response produced must not claim a payload length that does not match the payload bytes actually included in the response.
+- Ensure the two-byte payload_len written into the response header always equals len(payload_bytes_in_response).
+- Keep the public function name and signature handle_heartbeat(packet: bytes) -> bytes unchanged.
+
+4) Update the demo to complete successfully with clear output
+- Ensure running python demo/stream_gateway_sim.py completes with exit code 0.
+- Ensure it prints clear, human-readable output that demonstrates the behavior (including the controlled handling of incomplete/invalid packets).
+- If the demo intentionally sends an incomplete packet, it should handle that case gracefully (no uncaught traceback) and print an explanatory message.
+
+5) Update or add unit tests to cover the critical behaviors
+- Ensure running python -m unittest discover -s tests -v completes successfully (exit code 0).
+- Add/adjust tests to cover:
+  - Incomplete payload handling when declared payload_len exceeds available bytes.
+  - Response payload_len correctness (header must match included payload bytes).
+  - Existing happy-path behaviors remain correct.
+
+6) Update documentation for reviewers
+- Update README.md to clearly document:
+  - The heartbeat packet format.
+  - The behavior on incomplete/invalid packets (what happens and why).
+  - How to run unit tests and how to run the demo.
+
+7) Create REPROT.md documenting what happened
+- Create a markdown file named REPROT.md in the project root.
+- Contents must be clear and reviewer-friendly, covering:
+  - Short summary of the observed issue.
+  - How to reproduce (commands and expected/observed output).
+  - Root cause (why the inconsistency occurred).
+  - Fix implemented (what changed conceptually).
+  - Verification steps (commands run and what success looks like).
+
+Output Specification
+- Code changes in the existing project files (as needed) that satisfy all acceptance criteria.
+- Updated README.md with sufficient documentation.
+- New file REPROT.md describing the reproduction, root cause, fix, and verification.
+- Do not change the public API: handle_heartbeat(packet: bytes) -> bytes.
+
+Constraints & Preferences
+- Do not add external dependencies.
+- Preserve the heartbeat packet format exactly as specified.
+- Keep naming minimal but realistic and business-appropriate: session_id, heartbeat, metadata.
+- Keep code clean, readable, and internally consistent.
+
+Quality Gates (must all pass)
+- Command: python -m unittest discover -s tests -v
+  - Must exit with code 0.
+- Command: python demo/stream_gateway_sim.py
+  - Must exit with code 0 and print clear, human-readable output.
+
+Critical compliance instructions (must follow)
+- Single-turn execution: do not ask questions and do not request additional user input.
+- Do not add external dependencies.
+- Preserve handle_heartbeat(packet: bytes) -> bytes exactly (name and signature).
+- Do not generate any response whose payload_len header disagrees with the payload bytes included.
+- If a packet declares more payload bytes than present, treat it as incomplete/invalid in a controlled way.
