@@ -1,0 +1,54 @@
+Role & Objective
+You are a backend Python engineer working in an existing Python project. Update the codebase so the heartbeat service behaves correctly for both complete and incomplete packets, all unit tests pass, the provided demo script runs successfully and prints clear human-readable output, and a short engineering report is produced.
+
+Inputs & Context
+- Project is a small Python codebase with:
+  - src/heartbeat_service.py (implements handle_heartbeat(packet: bytes) -> bytes)
+  - tests/ (unit tests run via unittest discovery)
+  - demo/stream_gateway_sim.py (a streaming/framing scenario demo)
+  - README.md (project documentation)
+- Heartbeat packet wire format (MUST be preserved):
+  - 1 byte: session_id_len
+  - N bytes: session_id
+  - 2 bytes big-endian: payload_len
+  - M bytes: payload
+
+Step-by-Step Instructions
+1) Inspect src/heartbeat_service.py and understand how parsing and response generation currently work.
+2) Keep the public API exactly unchanged: handle_heartbeat(packet: bytes) -> bytes (same function name and signature).
+3) Preserve the heartbeat packet format exactly as specified (session_id_len, session_id, payload_len big-endian, payload).
+4) Make parsing and response generation internally consistent:
+   - If payload_len declares more bytes than are actually present in the input, treat the input as incomplete/invalid in a controlled way (do not crash with unhandled exceptions and do not emit internally inconsistent packets).
+   - Any response produced MUST NOT claim a payload_len that does not match the number of payload bytes actually included in the response.
+   - Maintain minimal but realistic business naming (session_id, heartbeat, metadata) and keep the code clean and readable.
+5) Ensure the demo scenario succeeds:
+   - The demo simulates a naive gateway that may pass a partial packet into handle_heartbeat.
+   - Update the heartbeat service so that the response produced in this scenario can be strictly framed/parsed downstream without length mismatches.
+6) Documentation:
+   - Ensure README.md (and/or module docstrings) clearly document the packet format and how to run tests and the demo.
+7) Create/update REPORT.md describing what happened:
+   - Problem statement (demo failure and why)
+   - Root cause (where the length mismatch came from)
+   - Fix (what changed in the service and why)
+   - Verification (commands run and confirmation they succeed)
+
+Output Specification
+- Code changes: modify existing project files as needed (no new external dependencies).
+- REPORT.md: a clear, human-readable summary of the bug and fix.
+- Do not change the public API signature for handle_heartbeat.
+
+Constraints & Preferences
+- Do not add external dependencies.
+- Keep naming minimal but realistic: session_id, heartbeat, metadata.
+- Keep code clean, readable, and internally consistent.
+
+Quality Gates
+- Running python -m unittest discover -s tests -v completes successfully (exit code 0).
+- Running python demo/stream_gateway_sim.py completes successfully (exit code 0) and prints clear, human-readable output.
+- Any response produced must have payload_len equal to the actual payload bytes included in that response.
+
+Critical Compliance Instructions (must follow)
+- Do NOT add third-party packages or external dependencies.
+- Do NOT change the name or signature of handle_heartbeat(packet: bytes) -> bytes.
+- Do NOT change the heartbeat packet wire format (field order and sizes must remain exactly as specified).
+- Do NOT produce a response whose declared payload_len disagrees with the response payload byte count.
