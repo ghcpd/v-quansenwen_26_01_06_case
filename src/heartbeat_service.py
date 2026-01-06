@@ -54,7 +54,12 @@ def parse_heartbeat(packet: bytes) -> HeartbeatMessage:
 
     payload_len, offset = _read_u16_be(packet, offset)
 
-    # Intentionally trust the declared payload length.
+    # Validate that the buffer actually contains the declared payload.
+    if len(packet) < offset + payload_len:
+        raise ValueError(
+            f"packet too short for payload: declared {payload_len} but {len(packet) - offset} present"
+        )
+
     payload = packet[offset : offset + payload_len]
 
     return HeartbeatMessage(
@@ -72,8 +77,10 @@ def build_heartbeat_response(message: HeartbeatMessage) -> bytes:
 
     session_id_len = len(message.session_id)
 
-    # Echo the declared payload length as metadata.
-    payload_len = int(message.declared_payload_len) & 0xFFFF
+    # Use the actual payload length to ensure the packet is internally consistent
+    payload_len = len(message.payload)
+    if payload_len > 0xFFFF:
+        raise ValueError("payload too long")
 
     return bytes(
         [session_id_len]
