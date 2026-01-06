@@ -1,0 +1,79 @@
+User: You are a backend Python engineer. Update the existing Python project so it meets these acceptance criteria, without adding external dependencies.
+
+Acceptance criteria
+- Running `python -m unittest discover -s tests -v` completes successfully (exit code 0).
+- Running `python demo/stream_gateway_sim.py` completes successfully (exit code 0) and prints clear, human-readable output.
+- Keep the public API `handle_heartbeat(packet: bytes) -> bytes` unchanged (same function name and signature).
+- Preserve the heartbeat packet format:
+  - 1 byte: `session_id_len`
+  - N bytes: `session_id`
+  - 2 bytes big-endian: `payload_len`
+  - M bytes: `payload`
+- Ensure parsing and response generation are internally consistent:
+  - If `payload_len` declares more bytes than are actually present, the input must be treated as incomplete/invalid in a controlled way.
+  - Any response produced must not claim a payload length that does not match the payload bytes actually included in the response.
+- Maintain minimal but realistic business naming (`session_id`, `heartbeat`, `metadata`) and keep code clean and readable.
+- Documentation must be sufficient for a reviewer to understand packet format and how to run tests and the demo.
+- Generation what happened into REPORT.md
+
+GitHub Copilot: I'll run the unit tests to see current failures.
+
+Ran terminal command:  python -m unittest discover -s tests -v
+
+Next I'll run the demo script.
+
+Ran terminal command:  python demo/stream_gateway_sim.py
+
+I'll open the project files to inspect current logic.
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-m23a3s430/src/heartbeat_service.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-m23a3s430/demo/stream_gateway_sim.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-m23a3s430/tests/test_heartbeat_service.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-m23a3s430/README.md)
+
+I'll update the parser to handle truncated payloads, add a unit test, improve README, and add REPORT.md.
+
+Using "Multi-Replace String in Files"
+
+
+```
+
+```
+
+```
+
+```
+
+```
+
+```
+Now I'll add REPORT.md summarizing the change and test/demo results.
+
+Created [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-m23a3s430/REPORT.md)
+
+I'll run the unit tests now.
+
+Ran terminal command:  python -m unittest discover -s tests -v
+
+I'll run the demo to confirm human-readable output.
+
+Ran terminal command:  python demo/stream_gateway_sim.py
+
+✅ Done — I fixed parsing, added a test, updated docs, and added REPORT.md.
+
+What I changed
+- parse_heartbeat now treats declared-but-missing payload bytes as a controlled truncation so responses never claim a larger payload than they include.
+- Added unit test `test_truncated_payload_is_handled`.
+- Improved README.md with demo instructions and behavior notes.
+- Added REPORT.md summarizing the changes and verification.
+
+Verification
+- Tests: `python -m unittest discover -s tests -v` → 3 tests, OK (exit code 0).
+- Demo: `python demo/stream_gateway_sim.py` → prints human-readable output and exits successfully.
+
+If you want, I can add more tests or adjust the demo messaging.
+
+Made changes.

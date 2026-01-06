@@ -48,6 +48,28 @@ class TestHeartbeatService(unittest.TestCase):
             self.assertEqual(parsed.session_id, session_id)
             self.assertEqual(parsed.payload, payload)
 
+    def test_truncated_payload_is_handled(self):
+        """If the declared payload length is larger than the bytes provided,
+        the implementation should treat the input as truncated and not claim a
+        larger payload in responses.
+        """
+
+        session_id = b"session-123"
+        full_payload = b"X" * 100
+
+        full_packet = build_packet(session_id, full_payload)
+
+        # Simulate a partial read that stops after 12 payload bytes.
+        partial = full_packet[: 1 + len(session_id) + 2 + 12]
+
+        response = handle_heartbeat(partial)
+        parsed = parse_heartbeat(response)
+
+        # The response must not claim more payload bytes than are present.
+        self.assertEqual(parsed.session_id, session_id)
+        self.assertEqual(parsed.payload, partial[-12:])
+        self.assertEqual(parsed.declared_payload_len, len(parsed.payload))
+
 
 if __name__ == "__main__":
     unittest.main()

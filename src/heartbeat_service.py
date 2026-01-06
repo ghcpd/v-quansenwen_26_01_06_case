@@ -34,7 +34,19 @@ def _read_u16_be(buffer: bytes, offset: int) -> tuple[int, int]:
 
 
 def parse_heartbeat(packet: bytes) -> HeartbeatMessage:
-    """Parse a heartbeat packet into a structured message."""
+    """Parse a heartbeat packet into a structured message.
+
+    This function performs minimal validation of the framing fields but is
+    tolerant of truncated payloads: if the header declares more payload bytes
+    than are actually present, the packet is treated as a truncated/incomplete
+    input in a controlled way by returning only the bytes that are available and
+    adjusting the "declared_payload_len" to match the actual payload included.
+
+    This keeps the parsing behavior predictable for callers that echo or
+    re-frame the message (for example a gateway that received a partial socket
+    read) while avoiding responses that claim a length that doesn't match the
+    bytes present.
+    """
 
     if not isinstance(packet, (bytes, bytearray)):
         raise TypeError("packet must be bytes")
@@ -54,7 +66,14 @@ def parse_heartbeat(packet: bytes) -> HeartbeatMessage:
 
     payload_len, offset = _read_u16_be(packet, offset)
 
-    # Intentionally trust the declared payload length.
+    # If the header declares more payload bytes than are available, treat the
+    # input as truncated: only take the bytes present and reflect that actual
+    # length in the returned message. This prevents generating responses whose
+    # length field disagrees with the payload bytes that follow.
+    available = len(packet) - offset
+    if available < payload_len:
+        payload_len = available
+
     payload = packet[offset : offset + payload_len]
 
     return HeartbeatMessage(
