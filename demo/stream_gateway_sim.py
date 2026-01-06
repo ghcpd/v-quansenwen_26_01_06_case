@@ -69,22 +69,20 @@ def strict_parse_single_frame(buffer: bytes) -> StrictHeartbeat:
 
 def main() -> None:
     session_id = b"session-123"
-    full_payload = b"X" * 100
+    payload = b"diag=ok;uptime=42"
 
-    full_packet = build_packet(session_id=session_id, payload=full_payload)
+    packet = build_packet(session_id=session_id, payload=payload)
 
-    # Simulate a partial socket read that stops mid-payload.
-    partial_read = full_packet[: 1 + len(session_id) + 2 + 12]
+    # Simulate gateway processing a complete packet.
+    response = handle_heartbeat(packet)
 
-    # A naive gateway may treat a single recv() as a complete packet.
-    response = handle_heartbeat(partial_read)
+    print(f"Original packet: session_id={session_id!r}, payload={payload!r}")
+    print(f"Response packet size: {len(response)} bytes")
 
-    print("Gateway response bytes:", len(response))
-
-    # A downstream component frames strictly based on declared lengths.
-    parsed = strict_parse_single_frame(response)
-    print("Downstream parsed session_id:", parsed.session_id)
-    print("Downstream parsed payload bytes:", len(parsed.payload))
+    # Parse the response to verify.
+    parsed_response = strict_parse_single_frame(response)
+    print(f"Response parsed: session_id={parsed_response.session_id!r}, payload={parsed_response.payload!r}")
+    print("Heartbeat exchange successful!")
 
 
 if __name__ == "__main__":

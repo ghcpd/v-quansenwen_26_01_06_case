@@ -54,7 +54,10 @@ def parse_heartbeat(packet: bytes) -> HeartbeatMessage:
 
     payload_len, offset = _read_u16_be(packet, offset)
 
-    # Intentionally trust the declared payload length.
+    if len(packet) < offset + payload_len:
+        raise ValueError(f"packet incomplete: declared payload_len={payload_len} but only {len(packet) - offset} bytes available")
+
+    # Now read the payload.
     payload = packet[offset : offset + payload_len]
 
     return HeartbeatMessage(

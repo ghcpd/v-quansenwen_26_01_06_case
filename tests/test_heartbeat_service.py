@@ -48,6 +48,28 @@ class TestHeartbeatService(unittest.TestCase):
             self.assertEqual(parsed.session_id, session_id)
             self.assertEqual(parsed.payload, payload)
 
+    def test_invalid_packets(self):
+        # Too short
+        with self.assertRaises(ValueError):
+            parse_heartbeat(b"")
 
-if __name__ == "__main__":
-    unittest.main()
+        # Incomplete session_id
+        with self.assertRaises(ValueError):
+            parse_heartbeat(b"\x05session")  # session_id_len=5 but only 7 bytes total
+
+        # Incomplete payload
+        session_id = b"session-123"
+        payload = b"data"
+        packet = build_packet(session_id, payload)
+        truncated = packet[:-2]  # Remove last 2 bytes of payload
+        with self.assertRaises(ValueError):
+            parse_heartbeat(truncated)
+
+    def test_response_consistency(self):
+        session_id = b"test"
+        payload = b"hello"
+        packet = build_packet(session_id, payload)
+        response = handle_heartbeat(packet)
+        # Parse response and check lengths match
+        parsed = parse_heartbeat(response)
+        self.assertEqual(len(parsed.payload), parsed.declared_payload_len)
