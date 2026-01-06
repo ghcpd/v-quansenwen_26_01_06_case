@@ -27,8 +27,23 @@ The response echoes the same structure.
 
 ## Run tests
 
-From the project root directory:
+From the project root run the unit test suite:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Run the demo
+
+The `demo/stream_gateway_sim.py` script shows a common framing scenario: a gateway
+may treat a single socket read as a complete packet while a downstream consumer
+frames strictly based on the header's declared payload length. Run the demo with:
+
+```bash
+python demo/stream_gateway_sim.py
+```
+
+The demo intentionally simulates a partial socket read and demonstrates that the
+service responds in a safe and consistent way (responses never claim more
+payload bytes than are actually included).
+
