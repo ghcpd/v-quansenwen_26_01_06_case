@@ -77,7 +77,12 @@ def main() -> None:
     partial_read = full_packet[: 1 + len(session_id) + 2 + 12]
 
     # A naive gateway may treat a single recv() as a complete packet.
-    response = handle_heartbeat(partial_read)
+    try:
+        response = handle_heartbeat(partial_read)
+    except ValueError as e:
+        print("Gateway error while handling packet:", e)
+        # Controlled behavior: don't forward an internally inconsistent packet.
+        return
 
     print("Gateway response bytes:", len(response))
 

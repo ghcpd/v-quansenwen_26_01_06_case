@@ -1,0 +1,167 @@
+User: You are a backend Python engineer. Update the existing Python project so it meets these acceptance criteria, without adding external dependencies.
+
+Acceptance criteria
+- Running `python -m unittest discover -s tests -v` completes successfully (exit code 0).
+- Running `python demo/stream_gateway_sim.py` completes successfully (exit code 0) and prints clear, human-readable output.
+- Keep the public API `handle_heartbeat(packet: bytes) -> bytes` unchanged (same function name and signature).
+- Preserve the heartbeat packet format:
+  - 1 byte: `session_id_len`
+  - N bytes: `session_id`
+  - 2 bytes big-endian: `payload_len`
+  - M bytes: `payload`
+- Ensure parsing and response generation are internally consistent:
+  - If `payload_len` declares more bytes than are actually present, the input must be treated as incomplete/invalid in a controlled way.
+  - Any response produced must not claim a payload length that does not match the payload bytes actually included in the response.
+- Maintain minimal but realistic business naming (`session_id`, `heartbeat`, `metadata`) and keep code clean and readable.
+- Documentation must be sufficient for a reviewer to understand packet format and how to run tests and the demo.
+
+GitHub Copilot: Proceeding to run the test suite to see current failures and error messages.
+
+Ran terminal command:  python -m unittest discover -s tests -v
+
+I'm going to run the demo to check its output and exit behavior.
+
+Ran terminal command:  python demo/stream_gateway_sim.py
+
+Perfect! The demo raised a ValueError: the gateway response declares a larger payload_len than present. My next step is to inspect heartbeat_service.py and stream_gateway_sim.py to find and fix where the response's payload_len is set incorrectly.
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-prime-new/src/heartbeat_service.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-prime-new/tests/test_heartbeat_service.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-prime-new/demo/stream_gateway_sim.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-prime-new/README.md)
+
+Proceeding to apply code changes: (1) make parsing raise on incomplete declared payloads and ensure response uses actual payload length, (2) make the demo handle parse errors gracefully, and (3) update README to document the behavior and how to run tests and demo. I'll apply edits now.
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Ran terminal command:  python -m unittest discover -s tests -v
+
+Ran terminal command:  python demo/stream_gateway_sim.py
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Created 8 todos
+
+Perfect! The fix is implemented: incomplete packets now raise a clear ValueError, responses use the actual payload length, and the demo prints a human-readable error instead of crashing. My next step was to run the unit tests and demo to verify — both completed successfully.## ✅ Summary / Wrap-up
+
+**What I did**
+- Fixed parsing so packets that declare more payload bytes than present are treated as incomplete (raise a clear `ValueError`).
+- Fixed response generation so response headers always report the *actual* payload byte length included.
+- Made the demo handle parse errors gracefully and print a clear, human-readable message.
+- Added unit tests for the incomplete-packet behavior and for response header consistency.
+- Updated README.md with the packet format behavior and instructions for running tests and the demo.
+
+All checks:
+- Unit tests: ✅ `python -m unittest discover -s tests -v` — all tests pass.
+- Demo: ✅ `python demo/stream_gateway_sim.py` — prints a friendly message and exits 0.
+
+---
+
+## 🔧 Key changes (files)
+- **heartbeat_service.py**
+  - parse_heartbeat now validates that `payload_len` bytes are actually available and raises:
+    - ValueError("incomplete: declared payload_len=... but only ... bytes available")
+  - build_heartbeat_response uses the actual `len(payload)` for the response header so header matches included payload bytes.
+  - Public API `handle_heartbeat(packet: bytes) -> bytes` remains unchanged.
+
+- **stream_gateway_sim.py**
+  - Demo now catches `ValueError` from `handle_heartbeat` and prints a readable error instead of letting the script crash.
+
+- **test_heartbeat_service.py**
+  - Added tests:
+    - `test_parse_heartbeat_raises_on_incomplete_payload`
+    - `test_response_uses_actual_payload_length`
+
+- **README.md**
+  - Documented behavior on incomplete packets and added demo run example and expected output.
+
+---
+
+## 💡 Design notes
+- Packet format preserved:
+  - 1 byte: `session_id_len`
+  - N bytes: `session_id`
+  - 2 bytes big-endian: `payload_len`
+  - M bytes: `payload`
+- Parsing is strict: if `payload_len` > available bytes, the packet is considered incomplete and parsing fails with a clear `ValueError`.
+- Responses never claim a payload length inconsistent with included bytes — this prevents downstream framing errors.
+- Names are minimal and realistic: `session_id`, `heartbeat`, `metadata`.
+
+---
+
+## ▶️ How to verify locally
+
+1. Run unit tests:
+   - python -m unittest discover -s tests -v
+
+2. Run the demo:
+   - python stream_gateway_sim.py
+   - Example output for a partial packet:
+     - Gateway error while handling packet: incomplete: declared payload_len=100 but only 12 bytes available
+
+---
+
+If you'd like, I can:
+- Add an integration demo showing a full packet round-trip (no partial read) to demonstrate successful parsing end-to-end, or
+- Add a small helper in the library to attempt tolerant parsing (e.g., return partial message rather than raising), if you prefer that behavior.
+
+Would you like one of those follow-ups?
+
+Made changes.
+
+User: generate what happened in REPROT.md
+
+GitHub Copilot: Great! The demo crash occurs because a response claimed more payload bytes than were included; I'm going to create `REPROT.md` documenting reproduction steps, root cause, the fix, and verification instructions.
+
+Created [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-prime-new/REPROT.md)
+
+Done — I created REPROT.md summarizing the reproduction steps, root cause, fixes, tests, and verification steps. Would you like me to add one of the follow-ups (tolerant parser or an integration demo)?
+
+Made changes.
