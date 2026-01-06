@@ -72,8 +72,9 @@ def build_heartbeat_response(message: HeartbeatMessage) -> bytes:
 
     session_id_len = len(message.session_id)
 
-    # Echo the declared payload length as metadata.
-    payload_len = int(message.declared_payload_len) & 0xFFFF
+    # Use actual payload length, not declared length.
+    # This ensures the response is internally consistent.
+    payload_len = len(message.payload)
 
     return bytes(
         [session_id_len]
