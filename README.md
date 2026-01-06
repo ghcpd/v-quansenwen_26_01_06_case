@@ -32,3 +32,16 @@ From the project root directory:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Run demo
+
+The `demo/stream_gateway_sim.py` script demonstrates two scenarios:
+
+- handling a full, well-formed packet (should parse and echo cleanly)
+- handling a partial socket read where the declared `payload_len` is larger than the bytes present (the library treats this as an incomplete packet and will raise a `ValueError` — the demo shows how a gateway can detect and report this gracefully)
+
+Run it with:
+
+```bash
+python demo/stream_gateway_sim.py
+```

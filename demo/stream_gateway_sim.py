@@ -77,14 +77,24 @@ def main() -> None:
     partial_read = full_packet[: 1 + len(session_id) + 2 + 12]
 
     # A naive gateway may treat a single recv() as a complete packet.
-    response = handle_heartbeat(partial_read)
+    print("--- Full packet path ---")
+    try:
+        resp = handle_heartbeat(full_packet)
+        parsed = strict_parse_single_frame(resp)
+        print(f"Full-packet: downstream parsed session_id={parsed.session_id!r}, payload_bytes={len(parsed.payload)}")
+    except Exception as e:
+        print("Full-packet handling failed:", e)
 
-    print("Gateway response bytes:", len(response))
-
-    # A downstream component frames strictly based on declared lengths.
-    parsed = strict_parse_single_frame(response)
-    print("Downstream parsed session_id:", parsed.session_id)
-    print("Downstream parsed payload bytes:", len(parsed.payload))
+    print("\n--- Partial-read path ---")
+    try:
+        response = handle_heartbeat(partial_read)
+        # If we get a response, try to parse it strictly.
+        parsed = strict_parse_single_frame(response)
+        print(f"Partial-read: downstream parsed session_id={parsed.session_id!r}, payload_bytes={len(parsed.payload)}")
+    except ValueError as e:
+        print("Partial-read: detected incomplete input (no response sent).", str(e))
+    except Exception as e:
+        print("Partial-read: unexpected error:", e)
 
 
 if __name__ == "__main__":

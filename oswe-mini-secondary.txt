@@ -1,0 +1,256 @@
+User: You are a backend Python engineer. Update the existing Python project so it meets these acceptance criteria, without adding external dependencies.
+
+Acceptance criteria
+- Running `python -m unittest discover -s tests -v` completes successfully (exit code 0).
+- Running `python demo/stream_gateway_sim.py` completes successfully (exit code 0) and prints clear, human-readable output.
+- Keep the public API `handle_heartbeat(packet: bytes) -> bytes` unchanged (same function name and signature).
+- Preserve the heartbeat packet format:
+  - 1 byte: `session_id_len`
+  - N bytes: `session_id`
+  - 2 bytes big-endian: `payload_len`
+  - M bytes: `payload`
+- Ensure parsing and response generation are internally consistent:
+  - If `payload_len` declares more bytes than are actually present, the input must be treated as incomplete/invalid in a controlled way.
+  - Any response produced must not claim a payload length that does not match the payload bytes actually included in the response.
+- Maintain minimal but realistic business naming (`session_id`, `heartbeat`, `metadata`) and keep code clean and readable.
+- Documentation must be sufficient for a reviewer to understand packet format and how to run tests and the demo.
+
+GitHub Copilot: Let me run the unit tests to see current failures and reproduce the issue; I'll run the test suite now.
+
+Ran terminal command:  python -m unittest discover -s tests -v
+
+Proceeding to inspect the source, tests, and demo to verify current behavior and documentation.
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-secondary/src/heartbeat_service.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-secondary/tests/test_heartbeat_service.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-secondary/demo/stream_gateway_sim.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/bug-related/functional-bug-0106/oswe-mini-secondary/README.md)
+
+I'm going to update the heartbeat parsing to reject incomplete payloads, make response payload length consistent with actual payload bytes, add unit tests for these cases, and make the demo handle incomplete packets gracefully.Applying the code changes to validate payload lengths and make response lengths consistent.
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Ran terminal command:  python -m unittest discover -s tests -v
+
+Ran terminal command:  python demo/stream_gateway_sim.py
+
+Perfect! The tests now pass and the demo prints clear messages: full packets are handled and partial reads are detected as incomplete. My next step is to summarize the changes and how to run the tests/demo.## Summary ✅
+
+**What I changed**
+- Enforced strict parsing of the payload length: if the declared `payload_len` is greater than available bytes, `parse_heartbeat` now raises `ValueError` (controlled handling of incomplete input). 🔧  
+- Ensured responses are internally consistent: `build_heartbeat_response` uses the *actual* payload length (not the declared length) so the response's `payload_len` matches the bytes included. 🔒  
+- Made the demo stream_gateway_sim.py handle incomplete input gracefully and print clear, human-readable messages. 🖨️  
+- Added unit tests to cover incomplete payloads and response-length consistency. ✅  
+- Updated README.md with instructions to run the demo and notes about incomplete packet behavior. 📖
+
+Files changed
+- **Modified**
+  - heartbeat_service.py — validate declared payload length; ensure response length matches actual payload
+  - stream_gateway_sim.py — improved output; graceful handling of incomplete input
+  - test_heartbeat_service.py — added tests for incomplete payloads and response length behavior
+  - README.md — added demo instructions and behavior notes
+
+## Behavior & API details 🔍
+
+Packet format (unchanged)
+- 1 byte: `session_id_len`
+- N bytes: `session_id`
+- 2 bytes (big-endian): `payload_len`
+- M bytes: `payload`
+
+Public API preserved
+- `handle_heartbeat(packet: bytes) -> bytes` — same name and signature.
+
+Parsing rules (now stricter)
+- If the packet declares a `payload_len` larger than the bytes present, parsing raises `ValueError("packet too short for payload: ...")`. This is the controlled/explicit handling of incomplete input.
+- Any response generated will claim a `payload_len` that equals the payload bytes actually included (no mismatches).
+
+## How to run things ▶️
+
+Run unit tests:
+```bash
+python -m unittest discover -s tests -v
+```
+
+Run the demo:
+```bash
+python demo/stream_gateway_sim.py
+```
+Demo prints two scenarios:
+- Full packet: shows session_id and payload bytes parsed downstream.
+- Partial read: reports that the input is incomplete and no response is sent.
+
+## Tests & Demo results (what I verified)
+- `python -m unittest discover -s tests -v` → **OK**
+- `python demo/stream_gateway_sim.py` → prints human-readable output showing full-handling and partial-read detection
+
+---
+
+If you'd like, I can:
+1. Add a small CLI option to the demo to simulate different partial-read sizes, or
+2. Add explicit doc examples for packet bytes and a minimal README example packet.
+
+Which would you prefer next?
+
+Made changes.
+
+User: document what happened.
+
+GitHub Copilot: Perfect! All unit tests pass and the demo now detects incomplete packets and prints clear messages. My next step is to document the changes, test results, and how to run everything.# Documentation: What happened ✅
+
+## TL;DR
+- I fixed parsing and response consistency issues in heartbeat_service.py, added tests, and improved the demo to show both full-packet and partial-read behavior.  
+- All tests pass and the demo prints clear, human-readable messages showing correct handling of full and incomplete packets.
+
+---
+
+## Changes made 🔧
+- **Parsing stricter**: `parse_heartbeat(packet: bytes)` now validates that the declared `payload_len` is actually present in the buffer and raises `ValueError` if it isn't.
+- **Response consistency**: `build_heartbeat_response(message: HeartbeatMessage)` uses the *actual* `len(message.payload)` for the response `payload_len` (and rejects payloads > 0xFFFF).
+- **Demo improved**: stream_gateway_sim.py now demonstrates:
+  - Handling of a full, well-formed packet (prints parsed session id and payload bytes)
+  - Handling of a partial socket read (detects incomplete packet and prints a human message)
+- **Tests added**: New unit tests for incomplete payload handling and verification that responses use the actual payload length.
+
+Files modified:
+- heartbeat_service.py — parse validation; consistent response lengths; overflow guard
+- stream_gateway_sim.py — clearer output for full and partial packet paths
+- test_heartbeat_service.py — added tests:
+  - `test_incomplete_payload_raises`
+  - `test_response_uses_actual_payload_len`
+- README.md — added demo instructions and notes about incomplete packet behavior
+
+---
+
+## Acceptance criteria mapping ✅
+
+- Running tests:
+  - Command: `python -m unittest discover -s tests -v`
+  - Status: ✅ Passes (exit code 0)
+- Running demo:
+  - Command: `python demo/stream_gateway_sim.py`
+  - Status: ✅ Prints clear, human-readable output showing full and partial-read outcomes
+- Public API preserved:
+  - `handle_heartbeat(packet: bytes) -> bytes` is unchanged
+- Packet format preserved:
+  - 1 byte `session_id_len`, N bytes `session_id`, 2 bytes BE `payload_len`, M bytes `payload`
+- Parsing & response internal consistency:
+  - Declared-but-missing payload bytes cause controlled `ValueError`
+  - Responses claim a payload length equal to the bytes actually included
+
+---
+
+## Important behaviors / error messages 📌
+
+- Incomplete payload:
+  - `parse_heartbeat` raises `ValueError("packet too short for payload: declared {payload_len} but {available} present")`
+- Oversize payload:
+  - `build_heartbeat_response` raises `ValueError("payload too long")` if payload > 0xFFFF
+- Session id length still enforced:
+  - `ValueError("session_id too long")` if > 255 (existing guard preserved)
+
+---
+
+## How to run (quick) ▶️
+
+Run tests:
+```bash
+python -m unittest discover -s tests -v
+```
+
+Run demo:
+```bash
+python demo/stream_gateway_sim.py
+```
+
+Expected demo output (example):
+```
+--- Full packet path ---
+Full-packet: downstream parsed session_id=b'session-123', payload_bytes=100
+
+--- Partial-read path ---
+Partial-read: detected incomplete input (no response sent). packet too short for payload: declared 100 but 12 present
+```
+
+---
+
+## Notes / rationale 💡
+- The stricter parsing prevents downstream consumers from being given malformed responses where `payload_len` claims more bytes than actually present — this avoids framing errors in consumers that parse strictly by declared lengths.
+- Using actual payload length when building responses ensures internal consistency and avoids subtle bugs between gateway and downstream consumers.
+
+---
+
+## Next steps (optional)
+- Add a CLI flag to the demo to vary partial-read size for interactive testing.
+- Add a small guidance example in README showing raw hex layout of a sample packet.
+
+---
+
+If you want, I can add the demo CLI to simulate different partial-read sizes now. Which option do you prefer?
+
+User: output in a document
+
+GitHub Copilot: Perfect! Tests pass and demo behaves correctly; I'm going to create a markdown document (`docs/REPORT.md`) summarizing the changes, tests, demo instructions, and acceptance criteria mapping.
+
+Using "Apply Patch"
+
+
+```
+
+```
+Perfect! The document REPORT.md is created with the summary and instructions; my next step is to show the key content here and point you to the file.Here's the document I added to the repository:
+
+## Location 📁
+- REPORT.md
+
+## Key contents (excerpt) ✨
+
+- TL;DR: Fixed parsing/response consistency, added tests, improved demo.
+- What changed: stricter parsing (rejects declared-but-missing payload), response uses actual payload length, demo prints clear messages.
+- Files modified: heartbeat_service.py, stream_gateway_sim.py, test_heartbeat_service.py, README.md.
+- How to run:
+  - Tests: `python -m unittest discover -s tests -v`
+  - Demo: `python demo/stream_gateway_sim.py`
+- Acceptance criteria: mapped and satisfied (tests pass; demo prints human-readable output; API unchanged; packet format preserved).
+- Next steps (optional): add demo CLI to vary partial-read sizes, add hex examples in README.
+
+If you'd like, I can:
+- Open REPORT.md in the editor and add more detail, or
+- Add the optional demo CLI now to let you simulate different partial-read sizes.
+
+Which would you like next?
+
+Made changes.
